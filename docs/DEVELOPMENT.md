@@ -18,7 +18,7 @@ open Owl.app
 
 You can move Owl.app to Applications. The first time you select a duration, macOS
 asks for an administrator password to install Owl's helper. Later sessions are one click.
-**Keep Awake on Battery**, **Sleep at 10% Battery**, **Launch at Login**, and **Quit Owl** are always visible below the session actions.
+**Keep Awake on Battery**, **Sleep at 10% Battery**, **Backup Wi-Fi**, **Launch at Login**, and **Quit Owl** are always visible below the session actions.
 Keep Awake on Battery is off by default and remembers your choice:
 - **Off:** keeps working with the lid closed while plugged in. On battery, keeps
   working with the lid open; closing the lid (or unplugging while closed) ends the
@@ -26,6 +26,12 @@ Keep Awake on Battery is off by default and remembers your choice:
 - **On:** keeps working even on battery with the lid closed.
 
 **Sleep at 10% Battery** is on by default. During an active session it puts the Mac to sleep at 10% or below when unplugged, even with the lid open or unlimited time selected. Plugged-in Macs are unaffected. Toggle rows highlight on hover and switch when clicked anywhere without dismissing the panel.
+
+**Backup Wi-Fi** is None by default. Pick one of the Wi-Fi networks saved on this Mac, such as
+your phone's hotspot. During an active session, if the internet is down for two checks in a row
+(about a minute), Owl joins that network, and tries again at most every 5 minutes while the
+internet stays down. Owl does not switch back on its own when the first network returns.
+A phone hotspot must be on and visible for the Mac to join it.
 
 Settings are captured once when Start is clicked. All toggles are disabled while a session is active or starting; stop the session to change them.
 Launch at Login uses macOS's login-item setting and is off by default. It opens Owl
@@ -48,6 +54,16 @@ are immutable during a session. There is no heartbeat, recurring session timer,
 or periodic file/battery/lid polling. The app watches status-file changes; its
 countdown display refreshes once a minute without contacting the helper. A failed
 sleep-restoration command is the sole exception: cleanup retries until it succeeds.
+
+Backup Wi-Fi is the one periodic check, and it runs in the app, never in the helper. Only while
+a session is active and a backup network is chosen, the app requests
+`https://captive.apple.com/hotspot-detect.html` every 30 seconds; anything other than Apple's
+"Success" page counts as no internet. To join, the app runs
+`networksetup -setairportnetwork <Wi-Fi device> <network>` as the signed-in user, so macOS
+uses the password it saved for that network. The saved-network list comes from
+`networksetup -listpreferredwirelessnetworks`, which needs no Location Services permission.
+Owl never reads the name of the current network. Each check and join attempt is logged:
+`log show --last 1h --predicate 'subsystem == "com.yonigo.Owl"' --info`.
 
 The helper is installed for one Mac user and accepts only 1-, 3-, 6-, 9-hour or
 indefinite requests. It never grants passwordless sudo or executes commands from
@@ -85,7 +101,7 @@ cat /var/run/com.yonigo.Owl/status.json
 sudo /bin/bash scripts/uninstall.sh
 ```
 
-Tests cover the session, power-mode, and lid-display policies without changing power settings. For a manual end-to-end
+Tests cover the session, power-mode, lid-display and Backup Wi-Fi policies without changing power or network settings. For a manual end-to-end
 check: select 3 hours, approve setup, verify `disablesleep 1` and the amber owl, close
 and reopen the lid, then Turn Off and verify `disablesleep 0`. Also verify force-quitting
 Owl restores sleep. Check both battery modes by closing the lid and unplugging power:

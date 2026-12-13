@@ -80,6 +80,8 @@ struct OwlPanel: View {
             }
             .toggleStyle(HoverRowToggleStyle())
             .disabled(model.active || model.busy)
+            BackupWiFiRow(selection: $model.backupWiFi, networks: model.savedNetworks)
+                .disabled(model.active || model.busy)
             Toggle(isOn: Binding(
                 get: { model.launchAtLogin },
                 set: { model.setLaunchAtLogin($0) }
@@ -183,6 +185,35 @@ private struct HoverToggleRow: View {
     }
 }
 
+private struct BackupWiFiRow: View {
+    @Binding var selection: String
+    let networks: [String]
+    @Environment(\.isEnabled) private var isEnabled
+
+    // Keep a chosen network listed even when it is not saved on this Mac anymore.
+    private var choices: [String] {
+        selection.isEmpty || networks.contains(selection) ? networks : [selection] + networks
+    }
+
+    var body: some View {
+        HStack {
+            Text("Backup Wi-Fi")
+                .opacity(isEnabled ? 1 : 0.5)
+            Spacer(minLength: 12)
+            Picker("Backup Wi-Fi", selection: $selection) {
+                Text("None").tag("")
+                ForEach(choices, id: \.self) { Text($0).tag($0) }
+            }
+            .labelsHidden()
+            .pickerStyle(.menu)
+            .frame(maxWidth: 150)
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .help("If the internet is down for about a minute during a session, Owl joins this saved network, such as your phone's hotspot.")
+    }
+}
+
 private struct SessionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         SessionButtonSurface(configuration: configuration)
@@ -228,6 +259,11 @@ final class OwlModel: ObservableObject {
     @Published var sleepOnLowBattery = UserDefaults.standard.object(forKey: "sleepOnLowBattery") as? Bool ?? true {
         didSet { UserDefaults.standard.set(sleepOnLowBattery, forKey: "sleepOnLowBattery") }
     }
+    @Published var backupWiFi = UserDefaults.standard.string(forKey: "backupWiFi") ?? "" {
+        didSet { UserDefaults.standard.set(backupWiFi, forKey: "backupWiFi") }
+    }
+    @Published private(set) var savedNetworks: [String] = []
+    private let backup = BackupWiFi()
     @Published private(set) var deadline: TimeInterval?
     var remainingTime: String {
         guard active else { return "00:00 left" }
@@ -350,7 +386,18 @@ final class OwlModel: ObservableObject {
         try JSONEncoder().encode(r).write(to: URL(fileURLWithPath: owlRoot + "/requests/request.json"), options: .atomic)
     }
 
-    func panelOpened() { refreshStatus() }
+    func panelOpened() {
+        refreshStatus()
+        Task {
+            let networks = await Task.detached { NetworkSetup.savedNetworks() }.value
+            savedNetworks = networks
+        }
+    }
+
+    // The picker is locked during a session, so the network chosen at Start stays in use.
+    private func updateBackupWiFi() {
+        if active, !backupWiFi.isEmpty { backup.start(network: backupWiFi) } else { backup.stop() }
+    }
 
     private func observeStatus() {
         statusEvents = FileEvents(directory: owlRoot) { [weak self] in
@@ -425,6 +472,7 @@ final class OwlModel: ObservableObject {
         }
         active = status.active
         deadline = status.deadline
+        updateBackupWiFi()
         if let message = status.error {
             request = nil; busy = false
             confirmationTimeout?.cancel()
