@@ -17,3 +17,19 @@ Unlike `caffeinate` alone, Owl uses a privileged helper to keep working with the
   <img src="docs/owl-before-1.3.png" width="780" alt="Owl before starting: duration slider with 1, 3, 6, 9 hours, or unlimited time, and battery switches">
   <img src="docs/owl-after-1.3.png" width="780" alt="Owl keeping the Mac awake: amber owl, remaining time, and Turn Off">
 </p>
+
+## Command line
+
+The app's executable is also the `owl` command. Link it once:
+
+```sh
+sudo mkdir -p /usr/local/bin
+sudo ln -sf /Applications/Owl.app/Contents/MacOS/Owl /usr/local/bin/owl
+```
+
+```sh
+owl on          # the duration selected in the app
+owl on 90m      # also 2h, 1h30m or forever; replaces a running session
+owl off
+owl status      # Awake, 01:12 left
+```

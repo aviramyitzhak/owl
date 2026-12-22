@@ -4,8 +4,8 @@ cd "$(dirname "$0")"
 APP="$PWD/Owl.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" .build
 ARCH="$(uname -m)"
-xcrun swiftc -O -target "$ARCH-apple-macos13.0" -parse-as-library -import-objc-header Sources/PowerMessages.h Sources/Protocol.swift Sources/EventSources.swift Sources/PowerEvents.swift Sources/HelperSetup.swift Sources/LidDisplay.swift Sources/PowerPolicy.swift Sources/Helper.swift -o "$APP/Contents/Resources/com.yonigo.Owl.helper"
-xcrun swiftc -O -target "$ARCH-apple-macos13.0" -parse-as-library Sources/Protocol.swift Sources/EventSources.swift Sources/OwlIcon.swift Sources/BackupWiFi.swift Sources/OwlApp.swift -o "$APP/Contents/MacOS/Owl"
+xcrun swiftc -O -target "$ARCH-apple-macos13.0" -parse-as-library -import-objc-header Sources/PowerMessages.h Sources/Duration.swift Sources/Protocol.swift Sources/EventSources.swift Sources/PowerEvents.swift Sources/HelperSetup.swift Sources/LidDisplay.swift Sources/PowerPolicy.swift Sources/Helper.swift -o "$APP/Contents/Resources/com.yonigo.Owl.helper"
+xcrun swiftc -O -target "$ARCH-apple-macos13.0" -parse-as-library Sources/Duration.swift Sources/Protocol.swift Sources/HelperClient.swift Sources/CommandLineTool.swift Sources/EventSources.swift Sources/OwlIcon.swift Sources/BackupWiFi.swift Sources/OwlApp.swift -o "$APP/Contents/MacOS/Owl"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp Resources/install-helper.sh "$APP/Contents/Resources/"
 xcrun swiftc Sources/OwlIcon.swift scripts/Icon.swift -o .build/icon

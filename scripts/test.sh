@@ -2,8 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
-xcrun swiftc Sources/Protocol.swift Tests/SessionTests.swift -o .build/session-tests
+xcrun swiftc Sources/Duration.swift Sources/Protocol.swift Tests/SessionTests.swift -o .build/session-tests
 .build/session-tests
+xcrun swiftc Sources/Duration.swift Tests/DurationTests.swift -o .build/duration-tests
+.build/duration-tests
+xcrun swiftc Sources/Duration.swift Sources/Protocol.swift Sources/HelperClient.swift Sources/CommandLineTool.swift Tests/CommandLineTests.swift -o .build/command-line-tests
+.build/command-line-tests
 xcrun swiftc Sources/HelperSetup.swift Tests/HelperSetupTests.swift -o .build/helper-setup-tests
 .build/helper-setup-tests
 xcrun swiftc Sources/LidDisplay.swift Tests/LidDisplayTests.swift -o .build/lid-display-tests

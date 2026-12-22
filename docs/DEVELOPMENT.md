@@ -2,7 +2,7 @@
 
 A tiny SwiftUI menu bar app that keeps your Mac awake, including with the lid closed.
 
-Click the owl. Use the slider to pick **1**, **3**, **6**, **9 hours**, or **∞**, then click **Start**. The default is 9 hours; your last selection is remembered. The owl turns amber.
+Click the owl. Use the slider to pick **1**, **3**, **6**, **9 hours**, or **∞**, then click **Start**. For any other length up to 24 hours, click the duration and type it, such as `90m` or `1h 30m`; a plain number is minutes. The default is 9 hours; your last selection is remembered. The owl turns amber.
 Click **Turn Off** to restore normal sleep early. Timed sessions turn off automatically; Indefinitely runs until stopped, quit, or interrupted by the battery policy.
 While active, the menu shows the remaining time as **HH:MM left** above Turn Off.
 No Dock icon, settings window, accounts, dependencies, or network calls.
@@ -38,6 +38,27 @@ Launch at Login uses macOS's login-item setting and is off by default. It opens 
 when you sign in; you still choose a duration to start keeping the Mac awake.
 Quit Owl exits the app and the helper restores normal sleep.
 
+## Command line
+
+The app's executable is also the `owl` command. Link it once:
+
+```sh
+sudo mkdir -p /usr/local/bin
+sudo ln -sf /Applications/Owl.app/Contents/MacOS/Owl /usr/local/bin/owl
+```
+
+```sh
+owl on          # the duration selected in the app
+owl on 90m      # also 2h, 1h30m or forever; replaces a running session
+owl off
+owl status      # Awake, 01:12 left
+```
+
+`owl on` opens Owl if it is not running and uses the app's battery and Backup Wi-Fi settings.
+The session belongs to the app, so it outlives the terminal and ends when Owl quits. The app
+and the command both read the helper's status file, so they always show the same session.
+The helper itself is installed or updated only by clicking Start in the app.
+
 ## How it works
 
 Owl uses `caffeinate -ims`, plus `pmset -a disablesleep 1` when plugged in or
@@ -50,7 +71,8 @@ display detection is unavailable. There are no periodic display-sleep retries.
 
 The helper watches the request directory for start/stop events, watches the app's
 process for exit/crash, and schedules one expiry timer for timed sessions. Requests
-are immutable during a session. There is no heartbeat, recurring session timer,
+are immutable during a session; only a new request, from `owl on`, replaces a running one,
+without restoring sleep in between. There is no heartbeat, recurring session timer,
 or periodic file/battery/lid polling. The app watches status-file changes; its
 countdown display refreshes once a minute without contacting the helper. A failed
 sleep-restoration command is the sole exception: cleanup retries until it succeeds.
@@ -65,8 +87,8 @@ uses the password it saved for that network. The saved-network list comes from
 Owl never reads the name of the current network. Each check and join attempt is logged:
 `log show --last 1h --predicate 'subsystem == "com.yonigo.Owl"' --info`.
 
-The helper is installed for one Mac user and accepts only 1-, 3-, 6-, 9-hour or
-indefinite requests. It never grants passwordless sudo or executes commands from
+The helper is installed for one Mac user and accepts only requests of 1 minute
+to 24 hours or indefinite ones. It never grants passwordless sudo or executes commands from
 requests. Quit or a detected app crash ends the session; a root-owned marker lets
 launchd restore sleep after helper crashes or reboots. Stale start requests are
 not replayed after recovery. The helper refuses to take over another tool's global
@@ -101,7 +123,7 @@ cat /var/run/com.yonigo.Owl/status.json
 sudo /bin/bash scripts/uninstall.sh
 ```
 
-Tests cover the session, power-mode, lid-display and Backup Wi-Fi policies without changing power or network settings. For a manual end-to-end
+Tests cover the session, duration, command-line, power-mode, lid-display and Backup Wi-Fi policies without changing power or network settings. For a manual end-to-end
 check: select 3 hours, approve setup, verify `disablesleep 1` and the amber owl, close
 and reopen the lid, then Turn Off and verify `disablesleep 0`. Also verify force-quitting
 Owl restores sleep. Check both battery modes by closing the lid and unplugging power:

@@ -181,10 +181,9 @@ final class Helper {
             p.arguments = ["-ims", "-w", String(getpid())]
             try p.run()
             caffeinate = p
-            let sessionID = gate.id
-            p.terminationHandler = { [weak self] _ in
+            p.terminationHandler = { [weak self] ended in
                 DispatchQueue.main.async {
-                    guard let self, self.gate.id == sessionID else { return }
+                    guard let self, self.caffeinate === ended else { return }
                     self.gate.stop()
                     self.handleEvent()
                 }

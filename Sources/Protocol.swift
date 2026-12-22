@@ -2,11 +2,11 @@ import Foundation
 
 let owlRoot = "/var/run/com.yonigo.Owl"
 let owlLabel = "com.yonigo.Owl.helper"
-let owlHelperVersion = 10
+let owlHelperVersion = 11
 
 struct Request: Codable {
     let id: UUID
-    let hours: Int
+    let minutes: Int
     let pid: Int32
     var keepAwakeOnBattery: Bool? = nil
     var sleepOnLowBattery: Bool? = nil
@@ -26,6 +26,7 @@ struct Status: Codable {
 }
 
 // The start request is an immutable snapshot. Events may end it, never change it.
+// Only a new request, with its own ID, replaces it, without a gap in which the Mac could sleep.
 struct SessionGate {
     private(set) var session: Request?
     var id: UUID? { session?.id }
@@ -39,14 +40,14 @@ struct SessionGate {
     }
 
     mutating func wantsAwake(_ request: Request?, now: TimeInterval) -> Bool {
-        guard let r = request, [0, 1, 3, 6, 9].contains(r.hours), r.pid > 0 else {
+        guard let r = request, Duration.isValid(r.minutes), r.pid > 0 else {
             stop()
             return false
         }
         guard r.id != finished else { return false }
-        if session == nil {
+        if session?.id != r.id {
             session = r
-            deadline = r.hours == 0 ? nil : now + Double(r.hours * 3600)
+            deadline = r.minutes == Duration.unlimited ? nil : now + Double(r.minutes * 60)
         }
         if let deadline, now >= deadline {
             stop()
