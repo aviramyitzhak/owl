@@ -20,12 +20,7 @@ Unlike `caffeinate` alone, Owl uses a privileged helper to keep working with the
 
 ## Command line
 
-The app's executable is also the `owl` command. Link it once:
-
-```sh
-sudo mkdir -p /usr/local/bin
-sudo ln -sf /Applications/Owl.app/Contents/MacOS/Owl /usr/local/bin/owl
-```
+The first Start also installs the `owl` command:
 
 ```sh
 owl on          # the duration selected in the app

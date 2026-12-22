@@ -11,4 +11,7 @@ if [[ -f /var/db/com.yonigo.Owl.active ]]; then
 fi
 /bin/rm -f /Library/LaunchDaemons/com.yonigo.Owl.helper.plist /Library/PrivilegedHelperTools/com.yonigo.Owl.helper
 /bin/rm -rf /var/run/com.yonigo.Owl
+if [[ "$(/usr/bin/readlink /usr/local/bin/owl || true)" == */Owl.app/Contents/MacOS/Owl ]]; then
+    /bin/rm /usr/local/bin/owl
+fi
 echo "Owl helper removed; normal sleep restored. You can delete Owl.app."

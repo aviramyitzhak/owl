@@ -40,11 +40,12 @@ Quit Owl exits the app and the helper restores normal sleep.
 
 ## Command line
 
-The app's executable is also the `owl` command. Link it once:
+Installing or updating the helper also links the app's executable as `/usr/local/bin/owl`,
+unless another tool already has that name or Owl runs from its disk image. If you move Owl.app
+later, link it again:
 
 ```sh
-sudo mkdir -p /usr/local/bin
-sudo ln -sf /Applications/Owl.app/Contents/MacOS/Owl /usr/local/bin/owl
+sudo ln -sfn /Applications/Owl.app/Contents/MacOS/Owl /usr/local/bin/owl
 ```
 
 ```sh

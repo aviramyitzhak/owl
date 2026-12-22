@@ -24,3 +24,13 @@ EOF
 /usr/sbin/chown root:wheel "$PLIST"
 /bin/chmod 644 "$PLIST"
 /bin/launchctl bootstrap system "$PLIST"
+
+# Put the `owl` command on PATH. Never replace another tool's command, and skip temporary
+# app locations. The helper works without the link, so a failure here is not an error.
+COMMAND=/usr/local/bin/owl
+EXECUTABLE="$(cd "$(dirname "$0")/../MacOS" && pwd -P)/Owl"
+CURRENT="$(/usr/bin/readlink "$COMMAND" || true)"
+if [[ "$EXECUTABLE" != /Volumes/* && "$EXECUTABLE" != */AppTranslocation/* ]] &&
+   [[ "$CURRENT" == */Owl.app/Contents/MacOS/Owl || ( ! -e "$COMMAND" && ! -L "$COMMAND" ) ]]; then
+    { /bin/mkdir -p "$(dirname "$COMMAND")" && /bin/ln -sfn "$EXECUTABLE" "$COMMAND"; } || true
+fi
