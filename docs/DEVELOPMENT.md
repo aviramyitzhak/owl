@@ -2,7 +2,7 @@
 
 A tiny SwiftUI menu bar app that keeps your Mac awake, including with the lid closed.
 
-Click the owl. Use the slider to pick **1**, **3**, **6**, **9 hours**, or **∞**, then click **Start**. For any other length up to 24 hours, click the duration and type it, such as `90m` or `1h 30m`; a plain number is minutes. The default is 9 hours; your last selection is remembered. The owl turns amber.
+Click the owl. Use the slider to pick any half hour from **30 minutes** to **9 hours**, or **∞**, then click **Start**. For any other length up to 24 hours, click the duration and type it, such as `90m` or `1h 30m`; a plain number is minutes. The default is 9 hours; your last selection is remembered. The owl turns amber.
 Click **Turn Off** to restore normal sleep early. Timed sessions turn off automatically; Indefinitely runs until stopped, quit, or interrupted by the battery policy.
 While active, the menu shows the remaining time as **HH:MM left** above Turn Off.
 No Dock icon, settings window, accounts, dependencies, or network calls.

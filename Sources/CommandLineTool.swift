@@ -113,8 +113,8 @@ enum CommandLineTool {
     }
 
     private static func selectedMinutes() -> Int {
-        Duration.selected(position: preference("durationPosition") as? Double ?? Duration.defaultPosition,
-                          custom: preference("customMinutes") as? Int ?? 0)
+        Duration.saved(minutes: preference("durationMinutes") as? Int,
+                       oldPosition: preference("durationPosition") as? Double)
     }
 
     private static func preference(_ key: String) -> Any? {

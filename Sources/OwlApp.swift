@@ -7,6 +7,10 @@ import ServiceManagement
 enum OwlMain {
     static func main() {
         if let command = OwlCommand.parse(CommandLine.arguments) { exit(CommandLineTool.run(command)) }
+        let defaults = UserDefaults.standard
+        defaults.set(Duration.saved(minutes: defaults.object(forKey: "durationMinutes") as? Int,
+                                    oldPosition: defaults.object(forKey: "durationPosition") as? Double),
+                     forKey: "durationMinutes")
         OwlApp.main()
     }
 }
@@ -28,25 +32,18 @@ struct OwlApp: App {
 struct OwlPanel: View {
     @ObservedObject var model: OwlModel
     @State private var quitHovered = false
-    @AppStorage("durationPosition") private var durationPosition = Duration.defaultPosition
-    @AppStorage("customMinutes") private var customMinutes = 0
+    @AppStorage("durationMinutes") private var selectedMinutes = Duration.standard
     @State private var durationDraft: String?
-    private var selectedMinutes: Int { Duration.selected(position: durationPosition, custom: customMinutes) }
     private var sliderPosition: Binding<Double> {
-        Binding(get: { customMinutes > 0 ? Duration.position(of: customMinutes) : durationPosition },
-                set: { durationPosition = $0; customMinutes = 0; durationDraft = nil })
+        Binding(get: { Duration.position(of: selectedMinutes) },
+                set: { selectedMinutes = Duration.snapped($0); durationDraft = nil })
     }
 
     // False when the typed text is not a duration; the field then stays open.
     private func commitDuration() -> Bool {
         guard let draft = durationDraft else { return true }
         guard let minutes = Duration.parse(draft) else { return false }
-        if let index = Duration.presets.firstIndex(of: minutes) {
-            durationPosition = Double(index)
-            customMinutes = 0
-        } else {
-            customMinutes = minutes
-        }
+        selectedMinutes = minutes
         durationDraft = nil
         return true
     }
@@ -73,15 +70,20 @@ struct OwlPanel: View {
                             .frame(height: 20)
                             .disabled(model.busy)
                     }
-                    Slider(value: sliderPosition, in: 0...4, step: 1)
+                    Slider(value: sliderPosition, in: 0...Double(Duration.labels.count - 1))
                         .accessibilityLabel("Keep awake duration")
                         .accessibilityValue(selectedMinutes == Duration.unlimited ? "Unlimited" : Duration.label(selectedMinutes))
+                        .accessibilityAdjustableAction { direction in
+                            selectedMinutes = direction == .increment
+                                ? Duration.next(after: selectedMinutes) : Duration.previous(before: selectedMinutes)
+                        }
                     HStack(spacing: 0) {
-                        ForEach(Array(Duration.presets.enumerated()), id: \.offset) { index, minutes in
+                        ForEach(Array(Duration.labels.enumerated()), id: \.offset) { index, minutes in
                             if index > 0 { Spacer(minLength: 0) }
-                            Text(minutes == Duration.unlimited ? "∞" : "\(minutes / 60)")
+                            Text(Duration.shortLabel(minutes))
                                 .foregroundStyle(minutes == selectedMinutes ? Color.primary : Color.secondary)
-                                .frame(width: 16)
+                                .fixedSize()
+                                .frame(width: 16, alignment: index == 0 ? .leading : .center)
                         }
                     }
                     .font(.caption)
@@ -167,7 +169,6 @@ private struct DurationField: View {
                     RoundedRectangle(cornerRadius: 5)
                         .fill(Color.primary.opacity(0.10))
                 }
-                .padding(.trailing, -6)
                 .focused($focused)
                 .onAppear { focused = true }
                 .onSubmit(commit)
@@ -179,18 +180,20 @@ private struct DurationField: View {
                 hovering = false
                 draft = minutes == Duration.unlimited ? "" : Duration.label(minutes)
             } label: {
-                Text(Duration.label(minutes))
+                HStack(spacing: 4) {
+                    Text(Duration.label(minutes)).monospacedDigit()
+                    Image(systemName: "pencil").imageScale(.small)
+                }
                     .foregroundStyle(hovering ? Color.primary : Color.secondary)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background {
                         RoundedRectangle(cornerRadius: 5)
-                            .fill(Color.primary.opacity(hovering ? 0.10 : 0))
+                            .fill(Color.primary.opacity(hovering ? 0.12 : 0.06))
                     }
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.trailing, -6)
             .onHover { hovering = $0 }
             .help("Click to type a duration")
         }
