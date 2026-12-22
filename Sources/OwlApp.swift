@@ -42,6 +42,10 @@ struct OwlPanel: View {
     // False when the typed text is not a duration; the field then stays open.
     private func commitDuration() -> Bool {
         guard let draft = durationDraft else { return true }
+        if draft.trimmingCharacters(in: .whitespaces).isEmpty {
+            durationDraft = nil // Nothing typed: keep the current selection.
+            return true
+        }
         guard let minutes = Duration.parse(draft) else { return false }
         selectedMinutes = minutes
         durationDraft = nil
@@ -76,6 +80,7 @@ struct OwlPanel: View {
                         .accessibilityAdjustableAction { direction in
                             selectedMinutes = direction == .increment
                                 ? Duration.next(after: selectedMinutes) : Duration.previous(before: selectedMinutes)
+                            durationDraft = nil
                         }
                     HStack(spacing: 0) {
                         ForEach(Array(Duration.labels.enumerated()), id: \.offset) { index, minutes in
@@ -354,6 +359,7 @@ final class OwlModel: ObservableObject {
     }
     @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
     private var request: Request?
+    private var stoppingID: UUID?
     private var statusEvents: FileEvents?
     private var helperExit: DispatchSourceProcess?
     private var helperPID: Int32?
@@ -444,6 +450,7 @@ final class OwlModel: ObservableObject {
 
     func stop() {
         do {
+            stoppingID = HelperClient.readStatus()?.id
             try HelperClient.clearRequest()
             request = nil
             busy = true
@@ -503,7 +510,7 @@ final class OwlModel: ObservableObject {
         let work = DispatchWorkItem { [weak self] in
             guard let self, self.busy else { return }
             // Remove an unconfirmed start so it cannot become active later.
-            try? HelperClient.clearRequest()
+            if let request = self.request { HelperClient.withdraw(request.id) }
             self.request = nil
             self.confirmationPending = false
             self.busy = false
@@ -540,16 +547,18 @@ final class OwlModel: ObservableObject {
         deadline = status.deadline
         updateBackupWiFi()
         if let message = status.error {
+            // The `owl` command reports its own failed starts.
+            let failedElsewhere = !status.active && status.id != nil && status.id != request?.id
             request = nil; busy = false
             confirmationTimeout?.cancel()
-            showError(message)
+            if !failedElsewhere { showError(message) }
         }
         if let r = request, status.id == r.id {
             busy = false
             confirmationTimeout?.cancel()
             if !status.active { request = nil }
-        } else if request != nil && status.active {
-            // The `owl` command started another session in place of this one.
+        } else if status.active && (request != nil || busy && status.id != stoppingID) {
+            // The `owl` command started another session in place of the one started or stopped here.
             request = nil; busy = false
             confirmationTimeout?.cancel()
         } else if request == nil && !status.active && confirmationPending {
@@ -562,10 +571,15 @@ final class OwlModel: ObservableObject {
     private func showError(_ message: String) {
         guard lastError != message else { return }
         lastError = message
-        let alert = NSAlert(); alert.messageText = "Owl"; alert.informativeText = message
-        alert.addButton(withTitle: "OK")
-        NSApp.activate(ignoringOtherApps: true)
-        alert.runModal()
+        // Running the alert from the run loop, not the main queue, lets status updates continue behind it.
+        RunLoop.main.perform {
+            MainActor.assumeIsolated {
+                let alert = NSAlert(); alert.messageText = "Owl"; alert.informativeText = message
+                alert.addButton(withTitle: "OK")
+                NSApp.activate(ignoringOtherApps: true)
+                alert.runModal()
+            }
+        }
     }
 }
 

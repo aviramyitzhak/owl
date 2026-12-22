@@ -51,9 +51,13 @@ enum CommandLineTool {
             }
             return 0
         } catch {
-            FileHandle.standardError.write(Data("owl: \(error.localizedDescription)\n".utf8))
+            report(error.localizedDescription)
             return 1
         }
+    }
+
+    private static func report(_ message: String) {
+        FileHandle.standardError.write(Data("owl: \(message)\n".utf8))
     }
 
     struct Failure: LocalizedError {
@@ -77,12 +81,15 @@ enum CommandLineTool {
                               sleepOnLowBattery: preference("sleepOnLowBattery") as? Bool ?? true)
         try HelperClient.send(request)
         guard let status = wait(until: { $0.id == request.id }) else {
-            try? HelperClient.clearRequest()
+            HelperClient.withdraw(request.id)
             throw Failure(message: "The helper did not confirm the change. Please try again.")
         }
-        if let error = status.error { throw Failure(message: error) }
-        guard status.active else { throw Failure(message: "The battery settings in Owl ended the session right away.") }
+        guard status.active else {
+            throw Failure(message: status.error ?? "The battery settings in Owl ended the session right away.")
+        }
         print(describe(status))
+        // The session runs, but something else failed, such as turning the display off.
+        if let error = status.error { report(error) }
     }
 
     private static func turnOff() throws {

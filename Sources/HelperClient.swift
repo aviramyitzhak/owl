@@ -28,6 +28,13 @@ enum HelperClient {
     static func clearRequest() throws {
         if FileManager.default.fileExists(atPath: requestPath) { try FileManager.default.removeItem(atPath: requestPath) }
     }
+
+    // Takes back an unconfirmed start, but never a request that has replaced it since.
+    static func withdraw(_ id: UUID) {
+        guard let data = FileManager.default.contents(atPath: requestPath),
+              (try? JSONDecoder().decode(Request.self, from: data))?.id == id else { return }
+        try? clearRequest()
+    }
 }
 
 // The app holds this file's lock while it runs and records its process ID in it.
